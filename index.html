@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RBFS Algorithm Visualizer - Ghana Routes</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Mono&display=swap');
+
+        :root {
+            --bg-color: #f8fafc;
+            --panel-bg: rgba(255, 255, 255, 0.82);
+            --panel-border: rgba(15, 23, 42, 0.08);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent-blue: #74ade8;
+            --accent-red: #ef4444;
+            --accent-green: #10b981;
+            --accent-gold: #d97706;
+            --font-stack: "Outfit", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            --font-mono: "Space Mono", monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-stack);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #sidebar {
+            width: 350px;
+            background-color: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid var(--panel-border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .header-panel {
+            padding: 0 0 12px 0;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        h1 { 
+            font-size: 1.25rem; 
+            font-weight: 700;
+            text-transform: uppercase; 
+            letter-spacing: 0.12em; 
+            color: #1e1b4b;
+            margin-bottom: 5px;
+        }
+        
+        p.subtitle { 
+            font-size: 0.8rem; 
+            color: var(--text-muted); 
+            line-height: 1.4; 
+        }
+
+        .settings-panel {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-row-grid {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+        }
+        .control-row-grid .setting-row {
+            flex: 1;
+        }
+
+        .setting-row { display: flex; flex-direction: column; gap: 5px; }
+        
+        label { 
+            font-size: 0.72rem; 
+            font-weight: 600;
+            text-transform: uppercase; 
+            letter-spacing: 0.08em; 
+            color: var(--text-muted); 
+        }
+
+        select, button {
+            background-color: #ffffff;
+            color: var(--text-main);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            padding: 10px 14px;
+            font-family: var(--font-stack);
+            font-size: 0.88rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            outline: none;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='rgba(15,23,42,0.5)' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 14px;
+            padding-right: 36px;
+        }
+
+        select:focus, button:hover { 
+            border-color: rgba(116, 173, 232, 0.5); 
+            background-color: #f8fafc;
+            box-shadow: 0 0 0 3px rgba(116, 173, 232, 0.15);
+        }
+
+        .controls {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            background-color: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            font-size: 0.8rem;
+        }
+
+        button:hover {
+            background-color: rgba(116, 173, 232, 0.05);
+            border-color: var(--accent-blue);
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+
+        #btn-play {
+            background-color: rgba(116, 173, 232, 0.08);
+            border-color: rgba(116, 173, 232, 0.18);
+            color: #356ea8;
+        }
+        #btn-play:hover {
+            background-color: var(--accent-blue);
+            color: #ffffff;
+            border-color: var(--accent-blue);
+        }
+
+        #stack-panel {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--panel-border);
+            max-height: 180px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .panel-title { 
+            font-size: 0.72rem; 
+            text-transform: uppercase; 
+            color: var(--text-muted); 
+            font-weight: bold; 
+            letter-spacing: 0.08em;
+        }
+
+        .stack-frame {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            background-color: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-left: 3px solid var(--accent-blue);
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+            transition: all 0.2s ease;
+        }
+
+        .stack-frame.top-frame { 
+            border-left-color: var(--accent-gold); 
+            background-color: rgba(217, 119, 6, 0.03); 
+            border-color: rgba(217, 119, 6, 0.15);
+            font-weight: 600;
+        }
+
+        #log-container {
+            flex-grow: 1;
+            padding: 12px 0;
+            overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            line-height: 1.5;
+            color: #334155;
+        }
+
+        .log-entry { margin-bottom: 12px; line-height: 1.4; border-bottom: 1px solid rgba(15, 23, 42, 0.06); padding-bottom: 10px;}
+        
+        .log-descend { color: #356ea8; font-weight: 600; }
+        .log-backtrack { color: var(--accent-red); font-weight: 600; }
+        
+        .log-success { 
+            color: var(--accent-green); 
+            border: 1px solid var(--accent-green); 
+            padding: 12px; 
+            background: rgba(16, 185, 129, 0.06); 
+            border-radius: 8px;
+        }
+        
+        .data-highlight { color: #0f172a; font-weight: bold; }
+
+        #canvas-container {
+            flex-grow: 1;
+            position: relative;
+            background-color: var(--bg-color);
+        }
+
+        canvas { display: block; width: 100%; height: 100%; }
+
+        #legend {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--panel-border);
+            padding: 16px;
+            font-size: 0.75rem;
+            border-radius: 10px;
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+        }
+
+        .legend-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .color-box { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(15, 23, 42, 0.08); }
+
+        @media (max-width: 850px) {
+            body {
+                flex-direction: column-reverse;
+                overflow: hidden;
+                height: 100vh;
+            }
+
+            #sidebar {
+                width: 100%;
+                height: 52vh;
+                max-height: 52vh;
+                border-right: none;
+                border-top: 1px solid var(--panel-border);
+                padding: 16px;
+                gap: 10px;
+            }
+
+            .header-panel {
+                padding: 5px 0;
+            }
+
+            .settings-panel {
+                padding: 5px 0;
+            }
+
+            .controls {
+                padding: 5px 0;
+            }
+
+            #stack-panel {
+                max-height: 110px;
+                padding: 5px 0;
+            }
+
+            #canvas-container {
+                width: 100%;
+                height: 48vh;
+                flex-grow: unset;
+            }
+
+            #legend {
+                top: 12px;
+                right: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <div class="header-panel">
+            <h1>RBFS Visualizer</h1>
+            <p class="subtitle">Recursive Best-First Search maintains linear space by unwinding paths that exceed the dynamic <i>f-limit</i>.</p>
+        </div>
+
+        <div class="settings-panel">
+            <div class="control-row-grid">
+                <div class="setting-row">
+                    <label>Start City</label>
+                    <select id="start-city"></select>
+                </div>
+                <div class="setting-row">
+                    <label>Destination City</label>
+                    <select id="end-city"></select>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="btn-step">Step</button>
+            <button id="btn-play">Play</button>
+            <button id="btn-reset">Reset</button>
+        </div>
+
+        <div id="stack-panel">
+            <div class="panel-title">Recursive Call Stack</div>
+            <div id="stack-container"></div>
+        </div>
+
+        <div id="log-container"></div>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="mapCanvas"></canvas>
+        <div id="legend">
+            <div class="legend-item"><div class="color-box" style="background: #cbd5e1"></div> Unvisited Node</div>
+            <div class="legend-item"><div class="color-box" style="background: var(--accent-blue)"></div> Active Recursion Stack</div>
+            <div class="legend-item"><div class="color-box" style="background: var(--accent-gold)"></div> Active Expansion Tip</div>
+            <div class="legend-item"><div class="color-box" style="background: var(--accent-red)"></div> Backtracked Edge (Dashed)</div>
+            <div class="legend-item"><div class="color-box" style="background: var(--accent-green)"></div> Final Optimal Path</div>
+        </div>
+    </div>
+
+<script>
+    // System Architecture and Data
+    const graph = {
+        "Wa": { "Bolgatanga": 280, "Tamale": 290, "Sunyani": 320 },
+        "Bolgatanga": { "Wa": 280, "Tamale": 160 },
+        "Tamale": { "Wa": 290, "Bolgatanga": 160, "Yendi": 110, "Kintampo": 220, "Techiman": 360 },
+        "Yendi": { "Tamale": 110, "Ho": 500 },
+        "Kintampo": { "Tamale": 220, "Techiman": 110, "Kumasi": 280 },
+        "Techiman": { "Tamale": 360, "Kintampo": 110, "Sunyani": 120, "Kumasi": 130 },
+        "Sunyani": { "Wa": 320, "Techiman": 120, "Kumasi": 120 },
+        "Kumasi": { "Kintampo": 280, "Techiman": 130, "Sunyani": 120, "Koforidua": 190, "Accra": 250, "Cape Coast": 220 },
+        "Koforidua": { "Kumasi": 190, "Accra": 90 },
+        "Ho": { "Yendi": 500, "Accra": 160 },
+        "Accra": { "Kumasi": 250, "Koforidua": 90, "Ho": 160, "Cape Coast": 150, "Korle Bu": 15 },
+        "Cape Coast": { "Kumasi": 220, "Accra": 150 },
+        "Korle Bu": { "Accra": 15 }
+    };
+
+    // Strict heuristics for Korle Bu
+    const tableHeuristics = {
+        "Tamale": 600, "Kintampo": 400, "Techiman": 320, "Sunyani": 280,
+        "Kumasi": 220, "Koforidua": 80, "Accra": 10, "Korle Bu": 0,
+        "Cape Coast": 180, "Takoradi": 220, "Ho": 160, "Wa": 450,
+        "Bolgatanga": 650, "Yendi": 500
+    };
+
+    const coordinates = {
+        "Wa": { x: 200, y: 150 }, "Bolgatanga": { x: 450, y: 80 }, "Tamale": { x: 450, y: 250 },
+        "Yendi": { x: 650, y: 250 }, "Kintampo": { x: 450, y: 400 }, "Techiman": { x: 350, y: 480 },
+        "Sunyani": { x: 200, y: 520 }, "Kumasi": { x: 400, y: 650 }, "Koforidua": { x: 600, y: 700 },
+        "Ho": { x: 750, y: 600 }, "Accra": { x: 650, y: 800 }, "Cape Coast": { x: 350, y: 850 },
+        "Korle Bu": { x: 630, y: 830 }
+    };
+
+    function getProjectedCoords(cityName, cvWidth, cvHeight) {
+        const raw = coordinates[cityName];
+        const paddingX = cvWidth < 850 ? 30 : 60;
+        const paddingY = cvHeight < 850 ? 30 : 60;
+
+        const minX = 200, maxX = 750;
+        const minY = 80, maxY = 850;
+
+        const pctX = (raw.x - minX) / (maxX - minX);
+        const pctY = (raw.y - minY) / (maxY - minY);
+
+        return {
+            x: paddingX + pctX * (cvWidth - paddingX * 2),
+            y: paddingY + pctY * (cvHeight - paddingY * 2)
+        };
+    }
+
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+    const stackContainer = document.getElementById('stack-container');
+    const logContainer = document.getElementById('log-container');
+    const startSelect = document.getElementById('start-city');
+    const endSelect = document.getElementById('end-city');
+
+    // UI State
+    let isPlaying = false;
+    let playInterval = null;
+    let rbfsGenerator = null;
+
+    // Visualization State
+    let callStack = [];
+    let backtrackedEdges = new Set();
+    let finalPath = [];
+
+    // --- Dynamic Heuristic Engine ---
+    function getHeuristic(node, goal) {
+        if (goal === "Korle Bu" && tableHeuristics[node] !== undefined) {
+            return tableHeuristics[node]; // Use strict table values
+        }
+        // Fallback: Euclidean Distance dynamically calculated
+        const n1 = coordinates[node];
+        const n2 = coordinates[goal];
+        return Math.sqrt(Math.pow(n1.x - n2.x, 2) + Math.pow(n1.y - n2.y, 2)) * 1.5;
+    }
+
+    function initSelects() {
+        startSelect.innerHTML = '';
+        endSelect.innerHTML = '';
+        Object.keys(graph).forEach(city => {
+            startSelect.innerHTML += `<option value="${city}" ${city === 'Tamale' ? 'selected' : ''}>${city}</option>`;
+            endSelect.innerHTML += `<option value="${city}" ${city === 'Korle Bu' ? 'selected' : ''}>${city}</option>`;
+        });
+    }
+
+    function resizeCanvas() {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+        drawGraph();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function log(htmlContent) {
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.innerHTML = htmlContent;
+        logContainer.appendChild(div);
+        logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    function renderStack() {
+        stackContainer.innerHTML = '';
+        if (callStack.length === 0) {
+            stackContainer.innerHTML = '<div style="color: #64748b; padding: 10px; font-size: 0.8rem;">Stack is empty</div>';
+            return;
+        }
+
+        // Render stack (top frame at the top visually)
+        for (let i = callStack.length - 1; i >= 0; i--) {
+            let frame = callStack[i];
+            let div = document.createElement('div');
+            div.className = `stack-frame ${i === callStack.length - 1 ? 'top-frame' : ''}`;
+
+            let limitTxt = frame.limit === Infinity ? '∞' : Math.round(frame.limit);
+            div.innerHTML = `
+                <span>${frame.node}</span>
+                <span><span style="color:var(--text-muted)">f:</span> ${Math.round(frame.f)} &nbsp;|&nbsp; <span style="color:var(--text-muted)">lim:</span> ${limitTxt}</span>
+            `;
+            stackContainer.appendChild(div);
+        }
+    }
+
+    // --- RBFS State Machine Implementation ---
+    function* runRBFS(start, goal) {
+        let startH = getHeuristic(start, goal);
+        callStack = [{
+            node: start,
+            path: [start],
+            g: 0,
+            f: startH,
+            limit: Infinity,
+            children: [],
+            state: 'INIT'
+        }];
+
+        let stepCount = 1;
+
+        while (callStack.length > 0) {
+            let current = callStack[callStack.length - 1]; // Peak top of stack
+
+            if (current.state === 'INIT') {
+                if (current.node === goal) {
+                    finalPath = current.path;
+                    yield { type: 'success', node: current.node, path: finalPath, cost: current.g };
+                    return;
+                }
+
+                // Expand Children
+                let successors = Object.keys(graph[current.node]);
+                current.children = [];
+                for (let neighbor of successors) {
+                    // Prevent looping back to ancestors in the current path
+                    if (current.path.includes(neighbor)) continue;
+
+                    let newG = current.g + graph[current.node][neighbor];
+                    let h = getHeuristic(neighbor, goal);
+
+                    current.children.push({
+                        node: neighbor,
+                        path: [...current.path, neighbor],
+                        g: newG,
+                        f: Math.max(current.f, newG + h) // f-value monotonic adjustment
+                    });
+                }
+
+                if (current.children.length === 0) {
+                    current.f = Infinity; // Dead end
+                    yield { type: 'deadend', node: current.node, step: stepCount++ };
+                    callStack.pop();
+                    continue;
+                }
+
+                current.state = 'EVALUATE';
+                yield { type: 'expand', node: current.node, children: current.children, limit: current.limit, step: stepCount++ };
+                continue;
+            }
+
+            if (current.state === 'EVALUATE') {
+                // Sort children by f-value
+                current.children.sort((a, b) => a.f - b.f);
+                let bestChild = current.children[0];
+
+                // Check limit
+                if (bestChild.f > current.limit) {
+                    // Backtrack Triggered
+                    current.f = bestChild.f;
+                    let popped = callStack.pop();
+
+                    // Update parent's memory of this child
+                    if (callStack.length > 0) {
+                        let parent = callStack[callStack.length - 1];
+                        let childRef = parent.children.find(c => c.node === popped.node);
+                        if (childRef) childRef.f = popped.f;
+
+                        // Mark edge as backtracked for rendering
+                        let edgeId = [parent.node, popped.node].sort().join('-');
+                        backtrackedEdges.add(edgeId);
+                    }
+
+                    yield { type: 'backtrack', node: current.node, f_new: current.f, limit: current.limit, step: stepCount++ };
+                    continue;
+                }
+
+                // Determine alternative limit
+                let alternativeF = current.children.length > 1 ? current.children[1].f : Infinity;
+                let nextLimit = Math.min(current.limit, alternativeF);
+
+                // Push new recursive frame
+                callStack.push({
+                    node: bestChild.node,
+                    path: bestChild.path,
+                    g: bestChild.g,
+                    f: bestChild.f,
+                    limit: nextLimit,
+                    children: [],
+                    state: 'INIT'
+                });
+
+                yield { type: 'descend', from: current.node, to: bestChild.node, f: bestChild.f, limit: nextLimit, alt_f: alternativeF, step: stepCount++ };
+            }
+        }
+        yield { type: 'fail' };
+    }
+
+    function processStep() {
+        if (!rbfsGenerator) {
+            const startNode = startSelect.value;
+            const endNode = endSelect.value;
+
+            logContainer.innerHTML = '';
+            backtrackedEdges.clear();
+            finalPath = [];
+            log(`<span style="color:var(--accent-gold); font-weight:bold;">INITIALIZING RBFS:</span> ${startNode} to ${endNode}`);
+            rbfsGenerator = runRBFS(startNode, endNode);
+        }
+
+        let result = rbfsGenerator.next();
+
+        if (result.done) {
+            isPlaying = false;
+            document.getElementById('btn-play').innerText = 'Play';
+            clearInterval(playInterval);
+            return;
+        }
+
+        let state = result.value;
+
+        // Render Sidebar Logs based on state
+        if (state.type === 'expand') {
+            let childHTML = state.children.map(c => `<li>${c.node} <span style="color:#64748b">(f=${Math.round(c.f)})</span></li>`).join('');
+            log(`
+                <div style="color:var(--text-main); font-weight:bold;">Step ${state.step}: Expanding ${state.node}</div>
+                <div style="color:#64748b; margin-top: 4px;">Limit constraint: <span class="data-highlight">${state.limit === Infinity ? '∞' : Math.round(state.limit)}</span></div>
+                <ul style="padding-left: 20px; margin-top: 5px; list-style-type: square; color:#334155;">${childHTML}</ul>
+            `);
+        }
+        else if (state.type === 'descend') {
+            log(`
+                <div class="log-descend">↓ Descending into ${state.to}</div>
+                <div style="color:#64748b; font-size: 0.8rem; margin-top: 4px;">
+                    Best f = <span class="data-highlight">${Math.round(state.f)}</span><br>
+                    Next best alt f = ${state.alt_f === Infinity ? '∞' : Math.round(state.alt_f)}<br>
+                    New limit set to: <span class="data-highlight">${state.limit === Infinity ? '∞' : Math.round(state.limit)}</span>
+                </div>
+            `);
+        }
+        else if (state.type === 'backtrack') {
+            log(`
+                <div class="log-backtrack">↑ BACKTRACK: Limit Exceeded at ${state.node}</div>
+                <div style="color:#64748b; font-size: 0.8rem; margin-top: 4px;">
+                    Lowest f-value (${Math.round(state.f_new)}) > Limit (${state.limit === Infinity ? '∞' : Math.round(state.limit)})<br>
+                    Unwinding stack and updating ${state.node}'s f-value to <span class="data-highlight">${Math.round(state.f_new)}</span>.
+                </div>
+            `);
+        }
+        else if (state.type === 'deadend') {
+             log(`
+                <div class="log-backtrack">↑ BACKTRACK: Dead end at ${state.node}</div>
+                <div style="color:#64748b; font-size: 0.8rem; margin-top: 4px;">
+                    No valid unvisited neighbors. Unwinding stack.
+                </div>
+            `);
+        }
+        else if (state.type === 'success') {
+            log(`<div class="log-success"><b>GOAL REACHED!</b><br>Path: ${state.path.join(' → ')}<br>Total Cost: ${state.cost} km</div>`);
+        }
+        else if (state.type === 'fail') {
+            log(`<div class="log-backtrack"><b>SEARCH FAILED.</b><br>No valid path found to the destination.</div>`);
+        }
+
+        renderStack();
+        drawGraph();
+    }
+
+    function togglePlay() {
+        if (isPlaying) {
+            isPlaying = false;
+            document.getElementById('btn-play').innerText = 'Play';
+            clearInterval(playInterval);
+        } else {
+            isPlaying = true;
+            document.getElementById('btn-play').innerText = 'Pause';
+            playInterval = setInterval(processStep, 800); // 800ms to allow reading logs
+        }
+    }
+
+    function resetVisualizer() {
+        if(playInterval) clearInterval(playInterval);
+        isPlaying = false;
+        document.getElementById('btn-play').innerText = 'Play';
+        rbfsGenerator = null;
+        callStack = [];
+        backtrackedEdges.clear();
+        finalPath = [];
+        logContainer.innerHTML = '';
+        renderStack();
+        drawGraph();
+    }
+
+    function drawGraph() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let w = canvas.width, h = canvas.height;
+
+        let activePathEdges = new Set();
+        if (callStack.length > 0) {
+            let activePath = callStack[callStack.length - 1].path;
+            for (let i = 0; i < activePath.length - 1; i++) {
+                activePathEdges.add([activePath[i], activePath[i+1]].sort().join('-'));
+            }
+        }
+
+        let finalPathEdges = new Set();
+        for (let i = 0; i < finalPath.length - 1; i++) {
+            finalPathEdges.add([finalPath[i], finalPath[i+1]].sort().join('-'));
+        }
+
+        // Draw Edges
+        let drawnEdges = new Set();
+        for (let city in graph) {
+            for (let neighbor in graph[city]) {
+                let edgeId = [city, neighbor].sort().join('-');
+                if (!drawnEdges.has(edgeId)) {
+                    drawnEdges.add(edgeId);
+                    let p1 = getProjectedCoords(city, w, h);
+                    let p2 = getProjectedCoords(neighbor, w, h);
+
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+
+                    if (finalPathEdges.has(edgeId)) {
+                        ctx.strokeStyle = '#10b981'; // Emerald Green
+                        ctx.lineWidth = w < 500 ? 3 : 5;
+                    } else if (activePathEdges.has(edgeId)) {
+                        ctx.strokeStyle = '#74ade8'; // Custom Light Blue
+                        ctx.lineWidth = w < 500 ? 2.5 : 3.5;
+                    } else if (backtrackedEdges.has(edgeId)) {
+                        ctx.strokeStyle = '#ef4444'; // Crimson Red
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                    } else {
+                        ctx.strokeStyle = '#e2e8f0'; // Slate-200
+                        ctx.lineWidth = 2.5;
+                        ctx.setLineDash([]);
+                    }
+
+                    ctx.stroke();
+                    ctx.setLineDash([]); // reset dash
+
+                    // Weights (Fade out slightly so structure is more prominent)
+                    ctx.fillStyle = '#64748b'; // Slate-500
+                    ctx.font = w < 500 ? '9px monospace' : '10px monospace';
+                    ctx.fillText(graph[city][neighbor], (p1.x + p2.x)/2 + 5, (p1.y + p2.y)/2 - 5);
+                }
+            }
+        }
+
+        // Draw Nodes
+        let activeNodes = new Set(callStack.length > 0 ? callStack[callStack.length - 1].path : []);
+
+        for (let city in coordinates) {
+            let p = getProjectedCoords(city, w, h);
+            let radius = w < 500 ? 6 : 8;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, radius, 0, 2 * Math.PI);
+
+            if (finalPath.includes(city)) {
+                ctx.fillStyle = '#10b981'; // Final Route (Emerald)
+            } else if (callStack.length > 0 && callStack[callStack.length - 1].node === city) {
+                ctx.fillStyle = '#d97706'; // Active Expansion Tip (Amber)
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#d97706';
+            } else if (activeNodes.has(city)) {
+                ctx.fillStyle = '#74ade8'; // Stack Path Node (Custom Light Blue)
+            } else {
+                ctx.fillStyle = '#cbd5e1'; // Unvisited (Slate-300)
+            }
+
+            ctx.fill();
+            ctx.shadowBlur = 0; // reset shadow
+
+            // White border ring around node
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a'; // Slate-900
+            ctx.font = w < 500 ? '10px sans-serif' : '12px "Outfit", sans-serif';
+            ctx.fillText(city, p.x + (w < 500 ? 9 : 12), p.y + 4);
+        }
+    }
+
+    // Event Listeners
+    document.getElementById('btn-step').addEventListener('click', processStep);
+    document.getElementById('btn-play').addEventListener('click', togglePlay);
+    document.getElementById('btn-reset').addEventListener('click', resetVisualizer);
+    startSelect.addEventListener('change', resetVisualizer);
+    endSelect.addEventListener('change', resetVisualizer);
+
+    // Initial render
+    initSelects();
+    resizeCanvas();
+    renderStack();
+
+</script>
+</body>
+</html>
